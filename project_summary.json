@@ -1,0 +1,20 @@
+{
+  "project_name": "INPI Busca Código",
+  "files": [
+    {
+      "file": "main.py",
+      "purpose": "Ponto de entrada do sistema para busca de dados em arquivos Excel",
+      "key_function": "search_in_excel",
+      "issues": ["Não trata erros de leitura de arquivo"],
+      "suggestions": ["Adicione try-except para tratamento de erros de leitura"]
+    },
+    {
+      "file": "separa_xls.py",
+      "purpose": "Separa dados de um arquivo Excel em listas",
+      "key_function": "parse_xls",
+      "issues": ["Não verifica se o arquivo existe"],
+      "suggestions": ["Verifique se o arquivo existe antes de abrir"]
+    }
+  ],
+  "overall_summary": "Projeto para buscar e separar dados de arquivos Excel. Tem estrutura clara, mas falta tratamento de erros e validação de entrada."
+}

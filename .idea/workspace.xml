@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="ALL" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="91e5e1ce-9268-4bc2-b8e3-beed1cbd2b2a" name="Changes" comment="melhorias de automação para maior velocidade e menos crash">
+      <change beforePath="$PROJECT_DIR$/.idea/inpi_busca_codigo_limpo.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/inpi_busca_codigo_limpo.iml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/MP_Procurar_logo_diferente.xlsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/config_ui.txt" beforeDir="false" afterPath="$PROJECT_DIR$/config_ui.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/captcha_manager.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/captcha_manager.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/core/processo_manager.py" beforeDir="false" afterPath="$PROJECT_DIR$/core/processo_manager.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/credenciais.xlsx" beforeDir="false" afterPath="$PROJECT_DIR$/credenciais.xlsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/processos.xlsx" beforeDir="false" afterPath="$PROJECT_DIR$/processos.xlsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/processos_concluidos.txt" beforeDir="false" afterPath="$PROJECT_DIR$/processos_concluidos.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/log_utils.py" beforeDir="false" afterPath="$PROJECT_DIR$/utils/log_utils.py" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="EmbeddingIndexingInfo">
+    <option name="cachedIndexableFilesCount" value="7861" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Python Script" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="main" />
+      </map>
+    </option>
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;fabio-Silva-E&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/fabio-Silva-E/baixador_de_processos_automatico_do_inpi.git",
+    "accountId": "8ddb1480-178f-4488-9f61-17152fbce2d4"
+  }
+}]]></component>
+  <component name="HighlightingSettingsPerFile">
+    <setting file="file://$APPLICATION_HOME_DIR$/plugins/python-ce/helpers/typeshed/stdlib/time.pyi" root0="SKIP_INSPECTION" />
+  </component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 0,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3DTMCc7Wf91Gk3NWWmRD3mgAHeZ" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "Python tests.Python tests in captcha_manager.py.executor": "Run",
+    "Python tests.Python tests in test_captcha_manager.py.executor": "Run",
+    "Python.ler.executor": "Run",
+    "Python.main.executor": "Run",
+    "Python.processo_manager.executor": "Run",
+    "Python.separa_xls.executor": "Run",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
+    "dart.analysis.tool.window.visible": "false",
+    "git-widget-placeholder": "#1 on develop",
+    "ignore.virus.scanning.warn.message": "true",
+    "junie.onboarding.icon.badge.shown": "true",
+    "last_opened_file_path": "E:/busca inpi/busca inpi/inpi_busca_codigo_limpo",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable",
+    "show.migrate.to.gradle.popup": "false",
+    "to.speed.mode.migration.done": "true",
+    "vue.rearranger.settings.migration": "true"
+  }
+}]]></component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="E:\busca inpi\busca inpi\inpi_busca_codigo_limpo" />
+    </key>
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="E:\busca inpi\busca inpi\inpi_busca_codigo_limpo\utils" />
+    </key>
+  </component>
+  <component name="RunManager">
+    <configuration name="main" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="inpi_busca_codigo_limpo" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/main.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Python.main" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-python-sdk-024ed6589d45-c2ffad84badb-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-261.23567.174" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="91e5e1ce-9268-4bc2-b8e3-beed1cbd2b2a" name="Changes" comment="" />
+      <created>1778301479687</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1778301479687</updated>
+      <workItem from="1779722225647" duration="8497000" />
+      <workItem from="1779902727238" duration="4143000" />
+      <workItem from="1779985652210" duration="598000" />
+      <workItem from="1780067649208" duration="22129000" />
+      <workItem from="1780409317060" duration="13164000" />
+      <workItem from="1780493079165" duration="2189000" />
+      <workItem from="1780755865234" duration="24445000" />
+      <workItem from="1781349604164" duration="44790000" />
+      <workItem from="1781622924132" duration="10043000" />
+      <workItem from="1781670737991" duration="8000" />
+      <workItem from="1791129881820" duration="624000" />
+      <workItem from="1791130532182" duration="5537000" />
+      <workItem from="1791291431214" duration="622000" />
+      <workItem from="1791552891216" duration="18924000" />
+      <workItem from="1791727298015" duration="2864000" />
+      <workItem from="1792212489416" duration="2071000" />
+      <workItem from="1792410570925" duration="19166000" />
+      <workItem from="1792774603646" duration="596000" />
+      <workItem from="1792894775755" duration="622000" />
+      <workItem from="1793154964172" duration="10000" />
+    </task>
+    <task id="LOCAL-00001" summary="complete code">
+      <option name="closed" value="true" />
+      <created>1778463066437</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1778463066437</updated>
+    </task>
+    <task id="LOCAL-00002" summary="upload complete project">
+      <option name="closed" value="true" />
+      <created>1778463442984</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1778463442984</updated>
+    </task>
+    <task id="LOCAL-00003" summary="upload complete project">
+      <option name="closed" value="true" />
+      <created>1778463753731</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1778463753731</updated>
+    </task>
+    <task id="LOCAL-00004" summary="update project">
+      <option name="closed" value="true" />
+      <created>1781575831727</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1781575831727</updated>
+    </task>
+    <task id="LOCAL-00005" summary="update project">
+      <option name="closed" value="true" />
+      <created>1781576198805</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1781576198805</updated>
+    </task>
+    <task id="LOCAL-00006" summary="second update project">
+      <option name="closed" value="true" />
+      <created>1781819585876</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1781819585876</updated>
+    </task>
+    <task id="LOCAL-00007" summary="second update project">
+      <option name="closed" value="true" />
+      <created>1781819678835</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1781819678835</updated>
+    </task>
+    <task id="LOCAL-00008" summary="melhorias de automação para maior velocidade e menos crash">
+      <option name="closed" value="true" />
+      <created>1783028842839</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1783028842839</updated>
+    </task>
+    <task id="LOCAL-00009" summary="melhorias de automação para maior velocidade e menos crash">
+      <option name="closed" value="true" />
+      <created>1784638428207</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1784638428207</updated>
+    </task>
+    <task id="LOCAL-00010" summary="melhorias de automação para maior velocidade e menos crash">
+      <option name="closed" value="true" />
+      <created>1788363288937</created>
+      <option name="number" value="00010" />
+      <option name="presentableId" value="LOCAL-00010" />
+      <option name="project" value="LOCAL" />
+      <updated>1788363288937</updated>
+    </task>
+    <option name="localTasksCounter" value="11" />
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="complete code" />
+    <MESSAGE value="upload complete project" />
+    <MESSAGE value="update project" />
+    <MESSAGE value="second update project" />
+    <MESSAGE value="melhorias de automação para maior velocidade e menos crash" />
+    <option name="LAST_COMMIT_MESSAGE" value="melhorias de automação para maior velocidade e menos crash" />
+  </component>
+  <component name="com.intellij.coverage.CoverageDataManagerImpl">
+    <SUITE FILE_PATH="coverage/inpi_busca_codigo_limpo$separa_xls.coverage" NAME="separa_xls Coverage Results" MODIFIED="1779724564479" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/inpi_busca_codigo_limpo$ler.coverage" NAME="ler Coverage Results" MODIFIED="1779723937238" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/inpi_busca_codigo_limpo$main.coverage" NAME="main Coverage Results" MODIFIED="1781662998255" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/inpi_busca_codigo_limpo$processo_manager.coverage" NAME="main Coverage Results" MODIFIED="1780369592181" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/inpi_busca_codigo_limpo$.coverage" NAME=" Coverage Results" MODIFIED="1780779210700" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+  </component>
+</project>

@@ -2,6 +2,8 @@ import traceback
 
 from PyQt5.QtCore import QThread, pyqtSignal, QTimer
 
+from config.settings import DELAY_BETWEEN_PROCESSES, ms
+
 
 class SeleniumWorker(QThread):
     worker_finished = pyqtSignal(int)
@@ -18,73 +20,95 @@ class SeleniumWorker(QThread):
             print(f"THREAD START {self.worker_id}")
 
             driver = {
-                1: self.app.driver1,
-                2: self.app.driver2,
-                3: self.app.driver3
+                1: getattr(self.app, "driver1", None),
+                2: getattr(self.app, "driver2", None),
+                3: getattr(self.app, "driver3", None),
+                4: getattr(self.app, "driver4", None),
             }.get(self.worker_id)
 
             if driver is None:
-                raise ValueError("Driver inválido")
+                raise ValueError("Invalid driver")
 
-            self.app.log(f"🚀 Worker {self.worker_id} iniciando")
+            self.app.log(f"🚀 Worker {self.worker_id} starting")
 
-            self.app.abrir_detalhe_processo(driver, self.worker_id)
+            self.app.open_process_details(driver, self.worker_id)
 
-            self.app.log(f"🏁 Worker {self.worker_id} finalizou")
-            self.worker_finished.emit(
-                self.worker_id
-            )
+            self.app.log(f"🏁 Worker {self.worker_id} finished")
+            self.worker_finished.emit(self.worker_id)
         except Exception:
             import traceback
+
             print(traceback.format_exc())
             self.error.emit(self.worker_id, traceback.format_exc())
 
 
-def _processar_proximo(self, worker_id):
-    self.log_new(f"🟡 _processar_proximo chamado Worker {worker_id}")
+def _retire_worker(app, worker_id):
 
-    if self.processando.get(worker_id):
-        self.log_new(f"⛔ Worker {worker_id} já está processando")
+    workers = getattr(app, "_workers", None)
+    if not workers:
         return
 
-    if worker_id == 1:
-        fila = self.processos_1
-    elif worker_id == 2:
-        fila = self.processos_2
-    elif worker_id == 3:
-        fila = self.processos_3
-    else:
-        self.log_new(f"❌ Worker inválido: {worker_id}")
+    worker = workers.pop(worker_id, None)
+    if worker is None:
         return
 
-    self.log_new(f"📦 Worker {worker_id} fila restante: {len(fila)}")
+    retired_workers = [
+        w for w in getattr(app, "_retired_workers", []) if not w.isFinished()
+    ]
+    retired_workers.append(worker)
+    app._retired_workers = retired_workers
 
-    if not fila:
-        self.log(f"🏁 Worker {worker_id} finalizou fila")
+
+def _process_next(self, worker_id):
+    self.log_new(f"🟡 _process_next called for Worker {worker_id}")
+
+    if self.processing.get(worker_id):
+        self.log_new(f"⛔ Worker {worker_id} is already processing")
         return
 
-    self.processando[worker_id] = True
+    if (
+        not self._resetting_profiles
+        and self._downloads_since_reset >= self.DOWNLOAD_RESET_LIMIT
+        and any(getattr(self, "process_queues", {}).values())
+    ):
+        self._resetting_profiles = True
+        self.log(
+            f"🧹 {self._downloads_since_reset} downloads — pausing to reset profiles"
+        )
 
-    numero = fila.popleft()
+    if self._resetting_profiles:
+        self._check_pending_reset()
+        return
 
-    self.numero_atual[worker_id] = numero
+    queue = getattr(self, "process_queues", {}).get(worker_id)
+    if queue is None:
+        self.log_new(f"❌ Invalid worker: {worker_id}")
+        return
 
-    self.tentativas_por_processo.setdefault(numero, 0)
+    self.log_new(f"📦 Worker {worker_id} remaining queue: {len(queue)}")
 
-    self.log_new(
-        f"🚀 Worker {worker_id} iniciou processo {numero}"
-    )
+    if not queue:
+        self.log(f"🏁 Worker {worker_id} finished queue")
+        return
+
+    self.processing[worker_id] = True
+
+    number = queue.popleft()
+
+    self.current_number[worker_id] = number
+
+    self.attempts_per_process.setdefault(number, 0)
+
+    self.log_new(f"🚀 Worker {worker_id} started process {number}")
 
     if not hasattr(self, "_workers"):
         self._workers = {}
 
     worker = SeleniumWorker(self, worker_id)
 
-    worker.worker_finished.connect(
-        self._finalizar_processo_atual
-    )
+    worker.worker_finished.connect(self._finish_current_process)
 
-    worker.error.connect(self._erro_worker)
+    worker.error.connect(self._worker_error)
 
     self._workers[worker_id] = worker
 
@@ -93,37 +117,37 @@ def _processar_proximo(self, worker_id):
     worker.start()
 
 
-def _erro_worker(self, worker_id, mensagem):
-    self.processando[worker_id] = False
-    QTimer.singleShot(
-        0, lambda: self._processar_proximo(worker_id)
-    )
+def _worker_error(self, worker_id, message):
+    self.processing[worker_id] = False
 
-
-def _finalizar_processo_atual(self, worker_id):
-    self.log_new(f"✅ FINALIZAR worker {worker_id}")
-    print(f"🏁 FINALIZANDO worker {worker_id}")
-    self.log_new(
-        f"📌 Processo atual antes limpar: "
-        f"{self.numero_atual.get(worker_id)}"
-    )
-
-    self.processando[worker_id] = False
-
-    self.numero_atual[worker_id] = None
-
-    if hasattr(self, "_workers"):
-        self._workers.pop(worker_id, None)
-
-    self.processos_extraidos += 1
-
-    self._atualizar_contador_ui()
-
-    self.log_new(
-        f"🔄 Agendando próximo processo worker {worker_id}"
-    )
+    _retire_worker(self, worker_id)
 
     QTimer.singleShot(
-        0,
-        lambda: self._processar_proximo(worker_id)
+        ms(DELAY_BETWEEN_PROCESSES), lambda: self._process_next(worker_id)
     )
+
+
+def _finish_current_process(self, worker_id):
+    self.log_new(f"✅ FINISHING worker {worker_id}")
+    self.log_new(
+        f"📌 Current process before clearing: " f"{self.current_number.get(worker_id)}"
+    )
+
+    number = self.current_number.get(worker_id)
+
+    self.processing[worker_id] = False
+    self.current_number[worker_id] = None
+
+    _retire_worker(self, worker_id)
+
+    if number and number in self.completed_processes:
+        self.extracted_processes += 1
+        self._update_ui_counter()
+
+    self.log_new(f"🔄 Scheduling next process for worker {worker_id}")
+
+    delay = getattr(self, "_next_delay_ms", {}).pop(worker_id, None)
+    if delay is None:
+        delay = ms(DELAY_BETWEEN_PROCESSES)
+
+    QTimer.singleShot(delay, lambda: self._process_next(worker_id))
