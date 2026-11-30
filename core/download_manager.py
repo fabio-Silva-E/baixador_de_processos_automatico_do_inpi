@@ -9,126 +9,126 @@ from PyQt5.QtCore import QTimer, QDateTime
 from config.paths import DOWNLOAD_DIR, BASE_DIR
 
 
-def _renomear_pdf_para_processo(self, worker_id, caminho_pdf):
-    print(f"📄 RENOMEANDO worker {worker_id}")
+def _rename_pdf_for_process(self, worker_id, pdf_path):
+    print(f"📄 RENAMING worker {worker_id}")
     print("DEBUG RENAME")
     print("worker:", worker_id)
-    print("numero:", self.numero_atual.get(worker_id))
-    print("caminho:", caminho_pdf)
+    print("number:", self.current_number.get(worker_id))
+    print("path:", pdf_path)
     try:
-        numero = self.numero_atual.get(worker_id)
-        if not numero:
+        number = self.current_number.get(worker_id)
+        if not number:
             self.log_new(
-                f"⚠️ Worker {worker_id} — Processo atual não definido para renomear PDF."
+                f"⚠️ Worker {worker_id} — Current process not set to rename PDF."
             )
             return
 
-        nome_seguro = "".join(c for c in str(numero) if c.isalnum())
-        pasta_worker = Path(self.download_dirs[worker_id])
-        pasta_worker.mkdir(parents=True, exist_ok=True)
+        safe_name = "".join(c for c in str(number) if c.isalnum())
+        worker_folder = Path(self.download_dirs[worker_id])
+        worker_folder.mkdir(parents=True, exist_ok=True)
 
-        novo_nome = f"{nome_seguro}.pdf"
-        novo_caminho = pasta_worker / novo_nome
+        new_name = f"{safe_name}.pdf"
+        new_path = worker_folder / new_name
 
-        if novo_caminho.exists():
+        if new_path.exists():
             ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-            novo_caminho = pasta_worker / f"{nome_seguro}_{ts}.pdf"
+            new_path = worker_folder / f"{safe_name}_{ts}.pdf"
 
-        caminho_pdf = Path(caminho_pdf)
-        shutil.move(str(caminho_pdf), str(novo_caminho))
+        pdf_path = Path(pdf_path)
+        shutil.move(str(pdf_path), str(new_path))
 
-        self.log_new(
-            f"📄 Worker {worker_id} — PDF renomeado para: {novo_caminho.name}"
-        )
+        self.log_new(f"📄 Worker {worker_id} — PDF renamed to: {new_path.name}")
 
-        if novo_caminho.exists():
-            self._registrar_processo_concluido(numero)
+        if new_path.exists():
+            self._register_completed_process(number)
 
-            # 🔥 FIX #2 — limpa entrada de tentativas para liberar memória
-            self.tentativas_por_processo.pop(numero, None)
+            self.attempts_per_process.pop(number, None)
 
-            # 🧹 Limpa o histórico de downloads do navegador para não acumular na barra
             try:
-                self.log_new(f"🧹 Worker {worker_id} — limpando histórico de downloads...")
-                selenium = self._selenium_por_worker(worker_id)
-                selenium.limpar_historico_downloads()
-                self.log_new(f"✅ Worker {worker_id} — histórico de downloads limpo com sucesso")
+                self.log_new(
+                    f"🧹 Worker {worker_id} — clearing download history..."
+                )
+                selenium = self._selenium_by_worker(worker_id)
+                selenium.clear_download_history()
+                self.log_new(
+                    f"✅ Worker {worker_id} — download history cleared successfully"
+                )
             except Exception as e:
-                self.log_new(f"⚠️ Worker {worker_id} — Erro ao limpar histórico downloads: {e}")
+                self.log_new(
+                    f"⚠️ Worker {worker_id} — Error clearing download history: {e}"
+                )
 
-            # 🧹 Limpa o histórico de navegação do worker para não acumular URLs visitadas
             try:
-                self.log_new(f"🧹 Worker {worker_id} — limpando histórico de navegação...")
-                selenium = self._selenium_por_worker(worker_id)
-                selenium.limpar_historico_navegacao()
-                self.log_new(f"✅ Worker {worker_id} — histórico de navegação limpo com sucesso")
+                self.log_new(
+                    f"🧹 Worker {worker_id} — clearing browsing history..."
+                )
+                selenium = self._selenium_by_worker(worker_id)
+                selenium.clear_browsing_history()
+                self.log_new(
+                    f"✅ Worker {worker_id} — browsing history cleared successfully"
+                )
             except Exception as e:
-                self.log_new(f"⚠️ Worker {worker_id} — Erro ao limpar histórico de navegação: {e}")
+                self.log_new(
+                    f"⚠️ Worker {worker_id} — Error clearing browsing history: {e}"
+                )
 
         else:
             self.log_new(
-                f"⚠️ Worker {worker_id} — PDF não encontrado após renomear, processo NÃO registrado."
+                f"⚠️ Worker {worker_id} — PDF not found after renaming; process NOT registered."
             )
 
     except Exception as e:
-        self.log_new(
-            f"❌ Worker {worker_id} — Erro ao renomear PDF: {e}"
-        )
+        self.log_new(f"❌ Worker {worker_id} — Error renaming PDF: {e}")
 
 
-def _pdf_baixado_com_sucesso(self, worker_id, caminho_final):
-    caminho_pdf = os.path.abspath(caminho_final)
-    self.log(f"📥 Worker {worker_id} — PDF salvo: {caminho_pdf}")
-    QTimer.singleShot(
-        0, lambda: self._finalizar_processo_atual(worker_id)
-    )
+def _pdf_downloaded_successfully(self, worker_id, final_path):
+    pdf_path = os.path.abspath(final_path)
+    self.log(f"📥 Worker {worker_id} — PDF saved: {pdf_path}")
+    QTimer.singleShot(0, lambda: self._finish_current_process(worker_id))
 
-def wait_for_download(self, worker_id, timeout=120):
 
-    pasta = Path(self.download_dirs[worker_id])
+def wait_for_download(self, worker_id, timeout=120, previous_files=None):
 
-    self.log_new(
-        f"⏳ Worker {worker_id} aguardando download..."
-    )
+    folder = Path(self.download_dirs[worker_id])
 
-    inicio = time.time()
+    self.log_new(f"⏳ Worker {worker_id} waiting for download...")
 
-    arquivos_iniciais = {
-        f.name for f in pasta.glob("*")
-    }
+    start_time = time.time()
 
-    while time.time() - inicio < timeout:
+    if previous_files is not None:
+        initial_files = set(previous_files)
+    else:
+        initial_files = {f.name for f in folder.glob("*")}
 
-        arquivos_pdf = list(pasta.glob("*.pdf"))
+    while time.time() - start_time < timeout:
 
-        for arquivo in arquivos_pdf:
+        pdf_files = list(folder.glob("*.pdf"))
 
-            if arquivo.name in arquivos_iniciais:
+        for file in pdf_files:
+
+            if file.name in initial_files:
                 continue
 
-            if arquivo.with_suffix(".crdownload").exists():
+            if Path(str(file) + ".crdownload").exists():
                 continue
 
-            tamanho1 = arquivo.stat().st_size
+            size1 = file.stat().st_size
 
             time.sleep(1)
 
-            tamanho2 = arquivo.stat().st_size
+            size2 = file.stat().st_size
 
-            if tamanho1 != tamanho2:
+            if size1 != size2:
                 continue
 
             self.log_new(
-                f"✅ Worker {worker_id} download concluído: "
-                f"{arquivo.name}"
+                f"✅ Worker {worker_id} download completed: " f"{file.name}"
             )
 
-            return str(arquivo)
+            return str(file)
 
         time.sleep(1)
 
-    self.log_new(
-        f"⌛ Worker {worker_id} timeout download"
-    )
+    self.log_new(f"⌛ Worker {worker_id} download timed out")
 
     return None

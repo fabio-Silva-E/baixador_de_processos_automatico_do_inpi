@@ -4,7 +4,7 @@ geoip*
 cached-microdescs
 dist/
 build/
-venv*/
+.venv*/
 *.exe
 *.dll
 *.pkg
@@ -24,3 +24,17 @@ dist/
 # Logs
 logs/*.log
 
+# Arquivos CSV de trabalho
+*.csv
+utils/gerar_licenca.py
+utils/separa_xls.py
+utils/teste.py
+utils/limpar_pastas_gui.py
+utils/limpar_pdfs_gui.py
+comando para gerar o exe.txt
+# perfis
+chrome_profile
+firefox_profile
+.venv/
+ui/chrome_profile/
+logs/

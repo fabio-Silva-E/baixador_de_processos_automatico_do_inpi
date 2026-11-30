@@ -1,3 +1,4 @@
+import threading
 import time
 
 from selenium.common import TimeoutException
@@ -5,276 +6,242 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.wait import WebDriverWait
 
-from config.settings import WAIT_MEDIUM, WAIT_POPUP
+from config.settings import (
+    WAIT_MEDIUM,
+    WAIT_POPUP,
+    WAIT_FACTOR,
+    DELAY_SCREEN,
+    DELAY_ACTION,
+    DELAY_POPUP,
+    pause,
+)
 
 
-def login_tres_abas(self):
-    self.login_inpi(self.driver1, self.input_usuario, self.input_senha)
-    self.garantir_login(self.driver1)
+_RESTART_LOCKS = {w: threading.Lock() for w in (1, 2, 3, 4)}
+_RESTART_FAILURES = {w: 0 for w in (1, 2, 3, 4)}
+_BASE_RESTART_DELAY_S = 5
+_MAX_RESTART_DELAY_S = 120
 
-    self.login_inpi(self.driver2, self.input_usuario_2, self.input_senha_2)
-    self.garantir_login(self.driver2)
 
-    self.login_inpi(self.driver3, self.input_usuario_3, self.input_senha_3)
-    self.garantir_login(self.driver3)
+def login_three_tabs(self):
+    self.login_inpi(self.driver1, self.user_input, self.password_input)
+    self.ensure_login(self.driver1)
 
-    self.log_new("✅ Login realizado nos tres navegadores")
+    self.login_inpi(self.driver2, self.user_input_2, self.password_input_2)
+    self.ensure_login(self.driver2)
 
-#def login_inpi(self, driver, usuario_input, senha_input):
-#    driver.get("https://busca.inpi.gov.br/pePI/")
-#    time.sleep(3)
-#
-#    driver.find_element(By.NAME, "T_Login").clear()
-#    driver.find_element(By.NAME, "T_Login").send_keys(usuario_input.text())
-#
-#    driver.find_element(By.NAME, "T_Senha").clear()
-#    driver.find_element(By.NAME, "T_Senha").send_keys(senha_input.text())
-#
-#    driver.find_element(
-#        By.XPATH,
-#        "//input[@type='submit' and contains(@value,'Continuar')]"
-#    ).click()
+    self.login_inpi(self.driver3, self.user_input_3, self.password_input_3)
+    self.ensure_login(self.driver3)
 
-def login_inpi(self, driver, usuario_input, senha_input):
+    self.log_new("✅ Login completed in all three browsers")
+
+
+
+
+def login_inpi(self, driver, user_input, password_input):
     driver.get("https://busca.inpi.gov.br/pePI/")
 
-    # aguarda campo aparecer (até 30s) — seguro em máquinas lentas
-    campo_login = WebDriverWait(driver, 30).until(
+    login_field = WebDriverWait(driver, 30 * WAIT_FACTOR).until(
         EC.presence_of_element_located((By.NAME, "T_Login"))
     )
-    campo_login.clear()
-    campo_login.send_keys(usuario_input.text())
+    pause(DELAY_SCREEN)
+    login_field.clear()
+    login_field.send_keys(user_input.text())
+    pause(DELAY_ACTION)
 
-    campo_senha = WebDriverWait(driver, 15).until(
+    password_field = WebDriverWait(driver, 15 * WAIT_FACTOR).until(
         EC.presence_of_element_located((By.NAME, "T_Senha"))
     )
-    campo_senha.clear()
-    campo_senha.send_keys(senha_input.text())
+    password_field.clear()
+    password_field.send_keys(password_input.text())
+    pause(DELAY_ACTION)
 
-    WebDriverWait(driver, 15).until(
+    WebDriverWait(driver, 15 * WAIT_FACTOR).until(
         EC.element_to_be_clickable(
             (By.XPATH, "//input[@type='submit' and contains(@value,'Continuar')]")
         )
     ).click()
 
-def garantir_login(self, driver):
+
+def ensure_login(self, driver):
     self.log_new("LOGIN 1")
-    self.log_new("GARANTIR LOGIN INICIO")
+    self.log_new("ENSURE LOGIN START")
 
     self.log_new(driver)
 
     self.log_new(driver.session_id)
 
-    self.log_new("ANTES DO FINDELEMENT")
+    self.log_new("BEFORE FIND_ELEMENT")
     try:
         self.log_new("LOGIN 2")
-        # 🔎 Já está na página correta?
         driver.find_element(By.NAME, "NumPedido")
         self.log_new("FINDELEMENT OK")
-        self.log_new("✅ Usuário já está logado e na página correta.")
+        self.log_new("✅ User is already logged in and on the correct page.")
         return
     except:
         pass
-    self.log_new("🔐 Usuário não está na página correta. Garantindo login...")
-    # ======================
-    # LOGIN
-    # ======================
+    self.log_new("🔐 User is not on the correct page. Ensuring login...")
     try:
-        # 🔧 FIX: a lógica antiga assumia "se não for driver1 nem driver2,
-        # é driver3" — com o 4º worker isso identificava ERRADO o worker_id
-        # de driver4 como sendo 3, fazendo o login usar o usuário/senha do
-        # worker 3 no navegador do worker 4. Usa _worker_id_por_driver, que
-        # já existe no app e cobre até 4 workers corretamente.
-        worker_id = self._worker_id_por_driver(driver)
+        worker_id = self._worker_id_by_driver(driver)
         if worker_id is None:
-            raise Exception("Driver não corresponde a nenhum worker ativo")
+            raise Exception("Driver does not match any active worker")
         self.login_inpi(
-            driver,
-            self._usuario_atual(worker_id),
-            self._senha_atual(worker_id)
+            driver, self._current_user(worker_id), self._current_password(worker_id)
         )
         self.log_new("LOGIN 3")
     except Exception as e:
-        raise Exception(f"Falha no login: {e}")
-    # ======================
-    # AGUARDA PÁGINA PRINCIPAL
-    # ======================
+        raise Exception(f"Login failed: {e}")
     WebDriverWait(driver, WAIT_MEDIUM).until(
         EC.presence_of_element_located((By.TAG_NAME, "body"))
     )
-    self.log_new("🔑 Login realizado. Acessando menu Marcas...")
-    # ======================
-    # CLICA NO MENU MARCAS
-    # ======================
+    pause(DELAY_SCREEN)
+    self.log_new("🔑 Login completed. Accessing Brands menu...")
     try:
-        menu_marcas = WebDriverWait(driver, WAIT_MEDIUM).until(
+        brands_menu = WebDriverWait(driver, WAIT_MEDIUM).until(
             EC.presence_of_element_located(
                 (By.CSS_SELECTOR, "area[href*='Pesquisa_num_processo.jsp']")
             )
         )
-        # ⚠️ area precisa ser clicada via JS
-        driver.execute_script("arguments[0].click();", menu_marcas)
+        pause(DELAY_ACTION)
+        driver.execute_script("arguments[0].click();", brands_menu)
     except TimeoutException:
-        raise Exception("❌ Não foi possível localizar o menu Marcas")
-    # ======================
-    # AGUARDA CAMPO NumPedido
-    # ======================
+        raise Exception("❌ Could not locate the Brands menu")
     try:
         WebDriverWait(driver, WAIT_MEDIUM).until(
             EC.presence_of_element_located((By.NAME, "NumPedido"))
         )
-        self.log_new("✅ Página de pesquisa por processo carregada com sucesso.")
+        self.log_new("✅ Process search page loaded successfully.")
+        pause(DELAY_SCREEN)
     except TimeoutException:
-        raise Exception("❌ Campo NumPedido não apareceu após acessar Marcas")
+        raise Exception("❌ NumPedido field did not appear after accessing Brands")
 
-def reiniciar_sessao_worker(self, worker_id):
-    """
-    🔧 FIX: reinicia o navegador (Selenium) de um worker quando a sessão
-    morre (ex.: InvalidSessionIdException, chrome not reachable, janela
-    fechada). Sem isso, o worker ficava retentando indefinidamente contra
-    uma sessão já morta, sem nunca reabrir o navegador.
-    """
+
+def _restart_worker_session_impl(self, worker_id):
+
     from core.selenium_controller import SeleniumController
 
-    self.log_new(f"♻️ Worker {worker_id}: reiniciando sessão do navegador...")
+    self.log_new(f"⚠️ ♻️ Worker {worker_id}: restarting browser session...")
 
     try:
-        selenium_antigo = self._selenium_por_worker(worker_id)
-        selenium_antigo.stop()
+        old_selenium = self._selenium_by_worker(worker_id)
+        old_selenium.stop()
     except Exception as e:
-        self.log_new(f"⚠️ Worker {worker_id}: erro ao parar sessão antiga: {e}")
+        self.log_new(f"⚠️ Worker {worker_id}: error stopping old session: {e}")
 
     time.sleep(2)
 
-    novo_selenium = SeleniumController()
-    novo_selenium.worker_id = worker_id
-    novo_driver = novo_selenium.start()
-    novo_driver.get("https://busca.inpi.gov.br/pePI/")
+    new_selenium = SeleniumController()
+    new_selenium.worker_id = worker_id
+    new_driver = new_selenium.start()
+    try:
+        new_driver.get("https://busca.inpi.gov.br/pePI/")
+    except Exception:
+        new_selenium.stop()
+        raise
 
     if worker_id == 1:
-        self.selenium1 = novo_selenium
-        self.driver1 = novo_driver
+        self.selenium1 = new_selenium
+        self.driver1 = new_driver
     elif worker_id == 2:
-        self.selenium2 = novo_selenium
-        self.driver2 = novo_driver
+        self.selenium2 = new_selenium
+        self.driver2 = new_driver
     elif worker_id == 3:
-        self.selenium3 = novo_selenium
-        self.driver3 = novo_driver
+        self.selenium3 = new_selenium
+        self.driver3 = new_driver
     elif worker_id == 4:
-        # 🔧 FIX: faltava o worker 4 aqui — quando a sessão dele morria
-        # por lentidão de rede (ou qualquer outro motivo) e o sistema
-        # tentava reiniciar, um novo navegador até abria, mas nunca era
-        # atribuído a self.selenium4/self.driver4. O worker 4 ficava
-        # "perdido": o código continuava usando o driver ANTIGO (morto),
-        # travado pra sempre, enquanto o navegador novo ficava órfão
-        # aberto sem nunca ser usado.
-        self.selenium4 = novo_selenium
-        self.driver4 = novo_driver
+        self.selenium4 = new_selenium
+        self.driver4 = new_driver
 
     try:
-        # 🔧 FIX: usa o atributo cacheado _monitor_abas_ligado (mesmo padrao
-        # ja usado em iniciar_selenium/toggle_monitor_abas) em vez de ler
-        # btn_monitor_abas.isChecked() direto — essa funcao roda dentro da
-        # QThread do worker, e widgets do Qt nao sao thread-safe (causa
-        # classica do crash 0xc0000409 no Qt5Core.dll confirmado no Event
-        # Viewer).
-        if getattr(self, "_monitor_abas_ligado", True):
-            novo_selenium.monitor_abas_ativo = True
-            novo_selenium.iniciar_monitor_abas()
+        if getattr(self, "_tab_monitor_enabled", True):
+            new_selenium.tab_monitor_active = True
+            new_selenium.start_tab_monitor()
     except Exception:
         pass
 
-    self.log_new(f"✅ Worker {worker_id}: sessão reiniciada com sucesso")
+    self.log_new(f"⚠️ Worker {worker_id}: session restarted successfully")
 
 
-def garantir_acesso_peticiones(self, driver):
-    """
-    Retorna True se o link de restricao foi encontrado e clicado (ou seja,
-    uma popup de amplo acesso DEVE aparecer e liberar_acesso_peticiones
-    precisa rodar). Retorna False se o processo ja tem acesso liberado e
-    nenhuma popup vai aparecer — nesse caso o chamador deve PULAR
-    liberar_acesso_peticiones em vez de esperar 20s por uma popup que
-    nunca chega.
-    """
-    self.log_new("🔍 Verificando necessidade de amplo acesso às petições...")
+def restart_worker_session(self, worker_id):
+
+    lock = _RESTART_LOCKS.setdefault(worker_id, threading.Lock())
+    if not lock.acquire(blocking=False):
+        self.log_new(
+            f"⚠️ Worker {worker_id}: session restart already in progress — request ignored"
+        )
+        return
 
     try:
-        link_amplo = WebDriverWait(driver, WAIT_MEDIUM).until(
-            EC.presence_of_element_located((
-                By.XPATH,
-                "//a[contains(normalize-space(),'Clique aqui para ter acesso as petições')]"
-            ))
+        failures = _RESTART_FAILURES.get(worker_id, 0)
+        if failures:
+            pause_seconds = min(
+                _BASE_RESTART_DELAY_S * (2 ** (failures - 1)), _MAX_RESTART_DELAY_S
+            )
+            self.log_new(
+                f"⚠️ Worker {worker_id}: {failures} consecutive restart attempt(s) failed — "
+                f"waiting {pause_seconds}s before trying again"
+            )
+            time.sleep(pause_seconds)
+
+        try:
+            _restart_worker_session_impl(self, worker_id)
+        except Exception:
+            _RESTART_FAILURES[worker_id] = failures + 1
+            raise
+        _RESTART_FAILURES[worker_id] = 0
+    finally:
+        lock.release()
+
+
+def ensure_petition_access(self, driver):
+
+    self.log_new("🔍 Checking whether broad petition access is needed...")
+
+    try:
+        broad_access_link = WebDriverWait(driver, WAIT_MEDIUM).until(
+            EC.presence_of_element_located(
+                (
+                    By.XPATH,
+                    "//a[contains(normalize-space(),'Clique aqui para ter acesso as petições')]",
+                )
+            )
         )
     except TimeoutException:
-        # 🔧 FIX: link nao existe = acesso ja liberado, nenhuma popup vai
-        # aparecer. Retorna False explicitamente em vez de deixar o
-        # chamador achar que precisa esperar por uma popup.
-        self.log_new("🔓 Nenhum bloqueio de petições detectado")
+        self.log_new("🔓 No petition restriction detected")
         return False
 
-    self.log_new("🔐 Acesso restrito detectado. Solicitando liberação...")
+    self.log_new("🔐 Restricted access detected. Requesting release...")
 
     try:
-        driver.execute_script(
-            "arguments[0].scrollIntoView(true);",
-            link_amplo
-        )
-        time.sleep(0.5)
-        link_amplo.click()
-        self.log_new("🪟 Link de amplo acesso clicado — popup deve abrir")
+        driver.execute_script("arguments[0].scrollIntoView(true);", broad_access_link)
+        pause(0.5)
+        pause(DELAY_ACTION)
+        broad_access_link.click()
+        self.log_new("🪟 Broad-access link clicked — popup should open")
     except Exception as e:
-        self.log_new(f"❌ Erro ao clicar no link de amplo acesso: {e}")
+        self.log_new(f"❌ Error clicking the broad-access link: {e}")
         raise
 
-    # 🔧 FIX: o antigo check de titulo ("Finalidade do Acesso") rodava no
-    # driver ainda apontando pra janela PRINCIPAL, mas a popup abre numa
-    # janela NOVA — entao esse titulo nunca aparecia aqui de verdade, e
-    # esse trecho sempre estourava o timeout e caia no "Nenhum bloqueio"
-    # (mensagem enganosa, pois o link FOI clicado e a popup FOI aberta).
-    # Quem realmente confere/usa a popup e liberar_acesso_peticiones, que
-    # troca pra janela nova. Aqui so precisamos confirmar que clicamos.
     return True
 
-def liberar_acesso_peticiones(self, driver):
-    janela_principal = driver.current_window_handle
 
-    # 🔧 FIX: esta função abre uma popup de verdade (nova janela) e precisa
-    # de alguns segundos para marcar o checkbox e clicar em Enviar. Mas o
-    # monitor de abas (SeleniumController.monitor, rodando a cada 0.5s)
-    # fecha QUALQUER janela extra assim que detecta mais de uma aba —
-    # inclusive essa popup de liberação — antes da interação terminar.
-    # Isso fazia a popup "fechar antes da liberação". Bloqueamos o monitor
-    # enquanto trabalhamos na popup, igual já é feito em
-    # limpar_historico_downloads/limpar_historico_navegacao.
+def release_petition_access(self, driver):
+    main_window = driver.current_window_handle
+
     try:
-        # 🔧 FIX: mesmo problema do garantir_login — "driver4" caia no
-        # else e era tratado como worker 3, fazendo o bloqueio de
-        # fechamento de abas (bloquear_fechamento_abas) e a popup de
-        # amplo acesso serem manipulados no SeleniumController ERRADO.
-        worker_id = self._worker_id_por_driver(driver)
-        selenium_ctrl = self._selenium_por_worker(worker_id) if worker_id else None
+        worker_id = self._worker_id_by_driver(driver)
+        selenium_ctrl = self._selenium_by_worker(worker_id) if worker_id else None
         if selenium_ctrl:
-            selenium_ctrl.bloquear_fechamento_abas = True
+            selenium_ctrl.block_tab_closing = True
     except Exception:
         selenium_ctrl = None
 
     try:
-        self.log_new("🔍 Verificando popup de amplo acesso...")
-        # 🔧 FIX v2: quem abre a popup de verdade e o clique em
-        # garantir_acesso_peticiones, que roda ANTES desta funcao — ou seja,
-        # a popup ja existe quando chegamos aqui. A versao anterior deste
-        # fix comparava handles "antes vs depois" pra achar uma janela NOVA,
-        # mas como a popup ja estava aberta antes mesmo de comecarmos a
-        # contar, nenhuma janela "nova" surgia e o wait sempre estourava os
-        # 20s por completo, mesmo com a popup renderizada corretamente na
-        # tela (confirmado por screenshot). Agora identificamos a popup
-        # pelo conteudo dela (titulo "Finalidade do Acesso"), nao por
-        # timing de quando apareceu — funciona tanto se ela ja estava
-        # aberta quanto se abrir durante a espera, e ainda ignora janelas
-        # orfas de verdade (que nao vao ter esse titulo).
-        def _popup_valida(d):
+        self.log_new("🔍 Checking broad-access popup...")
+
+        def _is_popup_valid(d):
             for h in d.window_handles:
-                if h == janela_principal:
+                if h == main_window:
                     continue
                 try:
                     d.switch_to.window(h)
@@ -284,81 +251,42 @@ def liberar_acesso_peticiones(self, driver):
                     continue
             return None
 
-        janela_popup = WebDriverWait(driver, WAIT_POPUP).until(
-            lambda d: _popup_valida(d)
+        popup_window = WebDriverWait(driver, WAIT_POPUP).until(
+            lambda d: _is_popup_valid(d)
         )
-        driver.switch_to.window(janela_popup)
-        self.log_new("🪟 Popup de amplo acesso detectado")
-        # aguarda checkbox aparecer
+        driver.switch_to.window(popup_window)
+        self.log_new("🪟 Broad-access popup detected")
         checkbox = WebDriverWait(driver, WAIT_POPUP).until(
             EC.element_to_be_clickable((By.ID, "aceite"))
         )
-        checkbox.click()
-        self.log_new("☑️ Checkbox de concordância marcado")
-        # botão Enviar (input submit)
-        botao_enviar = WebDriverWait(driver, WAIT_POPUP).until(
-            EC.element_to_be_clickable((
-                By.XPATH,
-                "//input[@type='submit' and @name='Enviar']"
-            ))
+        pause(DELAY_POPUP)
+        driver.execute_script("arguments[0].click();", checkbox)
+        self.log_new("☑️ Agreement checkbox checked")
+        submit_button = WebDriverWait(driver, WAIT_POPUP).until(
+            EC.element_to_be_clickable(
+                (By.XPATH, "//input[@type='submit' and @name='Enviar']")
+            )
         )
-        botao_enviar.click()
-        self.log_new("📨 Formulário enviado")
-        # aguarda popup fechar
-        WebDriverWait(driver, WAIT_POPUP).until(
-            lambda d: len(d.window_handles) == 1
-        )
-        # volta para janela principal
-        driver.switch_to.window(janela_principal)
-        self.log_new("✅ Acesso às petições liberado com sucesso")
+        pause(DELAY_POPUP)
+        driver.execute_script("arguments[0].click();", submit_button)
+        self.log_new("📨 Form submitted")
+        WebDriverWait(driver, WAIT_POPUP).until(lambda d: len(d.window_handles) == 1)
+        driver.switch_to.window(main_window)
+        pause(DELAY_POPUP)
+        self.log_new("✅ Petition access released successfully")
     except TimeoutException:
-        self.log_new("🔓 Nenhum popup de amplo acesso detectado")
-        # 🔧 FIX: salva screenshot + HTML da(s) janela(s) extra(s) no momento
-        # da falha, para diagnosticar POR QUE o checkbox/botao nao apareceu
-        # a tempo (pagina travada, elemento com outro id, alerta bloqueando
-        # etc). Sem isso estamos so adivinhando pelo log de texto.
-        try:
-            from pathlib import Path
-            import datetime
-            debug_dir = Path("debug_popup")
-            debug_dir.mkdir(exist_ok=True)
-            ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-            for idx, janela in enumerate(driver.window_handles):
-                if janela == janela_principal:
-                    continue
+        self.log_new("🔓 No broad-access popup detected")
+        for window in list(driver.window_handles):
+            if window != main_window:
                 try:
-                    driver.switch_to.window(janela)
-                    driver.save_screenshot(str(debug_dir / f"popup_{ts}_{idx}.png"))
-                    html = driver.page_source
-                    (debug_dir / f"popup_{ts}_{idx}.html").write_text(html, encoding="utf-8")
-                    self.log_new(f"📸 Debug salvo: popup_{ts}_{idx}.png/html (url={driver.current_url})")
-                except Exception as e_dbg:
-                    self.log_new(f"⚠️ Falha ao salvar debug da popup: {e_dbg}")
-        except Exception:
-            pass
-        # 🔧 FIX: fecha qualquer janela extra que tenha ficado aberta (a
-        # popup pode ter aberto mas nao renderizado o checkbox a tempo).
-        # Sem isso, essa janela orfa continua aberta e "engana" a PROXIMA
-        # chamada de liberar_acesso_peticiones, que a confunde com uma
-        # popup nova valida e nunca acha o checkbox nela — um efeito
-        # cascata que faz a falha se perpetuar nas tentativas seguintes.
-        for janela in list(driver.window_handles):
-            if janela != janela_principal:
-                try:
-                    driver.switch_to.window(janela)
+                    driver.switch_to.window(window)
                     driver.close()
                 except Exception:
                     pass
-        driver.switch_to.window(janela_principal)
+        driver.switch_to.window(main_window)
 
-        # 🔧 FIX: antes o codigo engolia essa falha e o chamador seguia como
-        # se a liberacao tivesse funcionado ("peticões liberadas"), indo
-        # direto pro clique do PDF sem acesso liberado de verdade — o que
-        # bate com os crashes de chromedriver vistos logo depois no log.
-        # Agora propagamos a falha para o worker tratar como erro e
-        # repetir o processo, em vez de seguir cegamente.
-        raise Exception("Popup de amplo acesso nao pode ser liberada (timeout)")
+        raise Exception("Broad-access popup could not be released (timeout)")
 
     finally:
         if selenium_ctrl is not None:
-            selenium_ctrl.bloquear_fechamento_abas = False
+            selenium_ctrl.block_tab_closing = False

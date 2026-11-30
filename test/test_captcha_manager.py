@@ -1,15 +1,16 @@
 from unittest.mock import MagicMock
-from core.captcha_manager import detectar_worker_com_captcha, clicar_solver_button
+from core.captcha_manager import detect_worker_with_captcha, click_solver_button
 
 
-def test_detectar_worker_por_modal():
+def test_detect_worker_by_modal():
 
     manager = MagicMock()
 
     manager._driver_locks = {
         1: MagicMock(),
         2: MagicMock(),
-        3: MagicMock()
+        3: MagicMock(),
+        4: MagicMock()
     }
 
     modal = MagicMock()
@@ -22,19 +23,20 @@ def test_detectar_worker_por_modal():
     manager.driver2 = None
     manager.driver3 = None
 
-    worker = detectar_worker_com_captcha(manager)
+    worker = detect_worker_with_captcha(manager)
 
     assert worker == 1
 
 
-def test_detectar_worker_por_recaptcha():
+def test_detect_worker_by_recaptcha():
 
     manager = MagicMock()
 
     manager._driver_locks = {
         1: MagicMock(),
         2: MagicMock(),
-        3: MagicMock()
+        3: MagicMock(),
+        4: MagicMock()
     }
 
     driver = MagicMock()
@@ -46,17 +48,18 @@ def test_detectar_worker_por_recaptcha():
 
     manager.driver1 = driver
 
-    worker = detectar_worker_com_captcha(manager)
+    worker = detect_worker_with_captcha(manager)
 
     assert worker == 1
-def test_detectar_worker_sem_captcha():
+def test_detect_worker_without_captcha():
 
     manager = MagicMock()
 
     manager._driver_locks = {
         1: MagicMock(),
         2: MagicMock(),
-        3: MagicMock()
+        3: MagicMock(),
+        4: MagicMock()
     }
 
     driver = MagicMock()
@@ -65,50 +68,51 @@ def test_detectar_worker_sem_captcha():
     manager.driver1 = driver
     manager.driver2 = driver
     manager.driver3 = driver
+    manager.driver4 = driver
 
-    assert detectar_worker_com_captcha(manager) is None
+    assert detect_worker_with_captcha(manager) is None
 
 import time
 
-from core.captcha_manager import captcha_travado
+from core.captcha_manager import is_captcha_stuck
 
 
-def test_captcha_travado_true():
+def test_captcha_stuck_true():
 
     manager = MagicMock()
 
-    manager.captcha_inicio = {
+    manager.captcha_start_time = {
         1: time.time() - 20
     }
 
-    assert captcha_travado(
+    assert is_captcha_stuck(
         manager,
         1,
-        limite=10
+        limit=10
     )
 
-def test_captcha_travado_false():
+def test_captcha_stuck_false():
 
     manager = MagicMock()
 
-    manager.captcha_inicio = {
+    manager.captcha_start_time = {
         1: time.time()
     }
 
-    assert not captcha_travado(
+    assert not is_captcha_stuck(
         manager,
         1,
-        limite=10
+        limit=10
     )
 
 
-def test_captcha_travado_sem_worker():
+def test_captcha_stuck_without_worker():
 
     manager = MagicMock()
 
-    manager.captcha_inicio = {}
+    manager.captcha_start_time = {}
 
-    assert not captcha_travado(
+    assert not is_captcha_stuck(
         manager,
         1
     )
@@ -120,14 +124,14 @@ from core.captcha_manager import (
 )
 
 
-def test_iframe_por_src():
+def test_iframe_by_src():
 
     iframe = MagicMock()
 
     iframe.get_attribute.side_effect = (
-        lambda nome:
+        lambda name:
         "https://google.com/api2/anchor"
-        if nome == "src"
+        if name == "src"
         else ""
     )
 
@@ -137,23 +141,23 @@ def test_iframe_por_src():
         iframe
     ]
 
-    resultado = selenium_get_recaptcha_iframe(
+    result = selenium_get_recaptcha_iframe(
         MagicMock(),
         driver
     )
 
-    assert resultado == iframe
+    assert result == iframe
 
-def test_iframe_por_title():
+def test_iframe_by_title():
 
     iframe = MagicMock()
 
-    def attrs(nome):
+    def attrs(name):
 
-        if nome == "src":
+        if name == "src":
             return ""
 
-        if nome == "title":
+        if name == "title":
             return "reCAPTCHA"
 
         return ""
@@ -166,14 +170,14 @@ def test_iframe_por_title():
         iframe
     ]
 
-    resultado = selenium_get_recaptcha_iframe(
+    result = selenium_get_recaptcha_iframe(
         MagicMock(),
         driver
     )
 
-    assert resultado == iframe
+    assert result == iframe
 
-def test_iframe_nao_encontrado():
+def test_iframe_not_found():
 
     iframe = MagicMock()
 
@@ -185,174 +189,72 @@ def test_iframe_nao_encontrado():
         iframe
     ]
 
-    resultado = selenium_get_recaptcha_iframe(
+    result = selenium_get_recaptcha_iframe(
         MagicMock(),
         driver
     )
 
-    assert resultado is None
+    assert result is None
 
-from unittest.mock import patch
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
-from core.captcha_manager import (
-    clicar_checkbox_recaptcha
-)
+from core.captcha_manager import click_reload_twice
 
 
-@patch(
-    "core.captcha_manager.WebDriverWait"
-)
-def test_checkbox_recaptcha_sucesso(
-    wait_mock
-):
-
-    checkbox = MagicMock()
-
-    wait_mock.return_value.until.return_value = (
-        checkbox
-    )
-
+@patch("core.captcha_manager.WebDriverWait")
+def test_reload_found(wait_mock):
     manager = MagicMock()
-
-    manager.selenium_get_recaptcha_iframe.return_value = (
-        MagicMock()
-    )
-
     driver = MagicMock()
+    iframe = MagicMock()
+    iframe.get_attribute.return_value = "https://www.google.com/api2/bframe/"
+    driver.find_elements.return_value = [iframe]
+    button = MagicMock()
+    wait_mock.return_value.until.return_value = button
 
-    assert clicar_checkbox_recaptcha(
-        manager,
-        driver
-    )
+    assert click_reload_twice(manager, driver, 1)
+    driver.switch_to.frame.assert_called_once_with(iframe)
+    assert driver.execute_script.call_count == 2
+    driver.switch_to.default_content.assert_called_once_with()
 
-def test_checkbox_sem_iframe():
 
+def test_reload_without_iframe():
     manager = MagicMock()
-
-    manager.selenium_get_recaptcha_iframe.return_value = None
-
     driver = MagicMock()
-
-    assert not clicar_checkbox_recaptcha(
-        manager,
-        driver
-    )
-
-from unittest.mock import MagicMock
-
-from core.captcha_manager import (
-    verificar_popup_erro_inpi
-)
-
-
-def test_popup_inpi_detectado():
-
-    manager = MagicMock()
-
-    driver = MagicMock()
-
-    driver.find_elements.return_value = [
-        MagicMock()
-    ]
-
-    driver.find_element.return_value = (
-        MagicMock()
-    )
-
-    assert verificar_popup_erro_inpi(
-        manager,
-        driver
-    )
-
-def test_popup_inpi_nao_detectado():
-
-    manager = MagicMock()
-
-    driver = MagicMock()
-
     driver.find_elements.return_value = []
 
-    assert not verificar_popup_erro_inpi(
-        manager,
-        driver
-    )
+    assert not click_reload_twice(manager, driver, 1)
 
-from unittest.mock import MagicMock
-from unittest.mock import patch
+def test_solver_button_success():
+    manager = MagicMock()
+    box = MagicMock()
+    pos = MagicMock(x=10, y=20)
 
-from core.captcha_manager import (
-    clicar_reload_duplo
-)
+    with (
+        patch(
+            "core.captcha_manager.pyautogui.locateAllOnScreen",
+            return_value=[box],
+        ),
+        patch("core.captcha_manager.pyautogui.center", return_value=pos),
+        patch("core.captcha_manager.safe_click", return_value=True),
+        patch("core.captcha_manager.pyautogui.moveTo") as move,
+        patch("core.captcha_manager.pyautogui.click") as click,
+    ):
+        assert click_solver_button(manager)
+
+    move.assert_called_once_with(10, 20, duration=0.3)
+    click.assert_called_once_with()
 
 
-@patch(
-    "core.captcha_manager.pyautogui.locateCenterOnScreen"
-)
-def test_reload_encontrado(
-    locate_mock
-):
-
-    pos = MagicMock()
-
-    pos.x = 100
-    pos.y = 200
-
-    locate_mock.return_value = pos
-
+def test_solver_button_not_found():
     manager = MagicMock()
 
-    manager.reload_img.exists.return_value = True
+    with (
+        patch(
+            "core.captcha_manager.pyautogui.locateAllOnScreen",
+            return_value=[],
+        ),
+        patch("core.captcha_manager.pyautogui.click") as click,
+    ):
+        assert not click_solver_button(manager)
 
-    assert clicar_reload_duplo(
-        manager
-    )
-
-def test_reload_sem_imagem():
-
-    manager = MagicMock()
-
-    manager.reload_img.exists.return_value = False
-
-    assert not clicar_reload_duplo(
-        manager
-    )
-
-@patch(
-    "core.captcha_manager.pyautogui.locateCenterOnScreen"
-)
-def test_solver_button_sucesso(
-    locate_mock
-):
-
-    pos = MagicMock()
-
-    pos.x = 10
-    pos.y = 20
-
-    locate_mock.return_value = pos
-
-    manager = MagicMock()
-
-    manager.pyautogui_lock = MagicMock()
-
-    assert clicar_solver_button(
-        manager
-    )
-
-@patch(
-    "core.captcha_manager.pyautogui.locateCenterOnScreen"
-)
-def test_solver_button_nao_encontrado(
-    locate_mock
-):
-
-    locate_mock.return_value = None
-
-    manager = MagicMock()
-
-    manager.pyautogui_lock = MagicMock()
-
-    assert not clicar_solver_button(
-        manager
-    )
+    click.assert_not_called()
