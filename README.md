@@ -33,7 +33,7 @@ O README do projeto está em revisão e não faz parte do ZIP. O arquivo `creden
 5. Na quinta abertura sem licença válida, aparece a tela de ativação.
 ### Preparação para executar os processos automatizados
 
-Antes de iniciar a extração, configure o sistema na ordem abaixo.
+Antes de iniciar a extração,deixe sempre a escala de exibição do windows em 100% e em 1080p, configure o sistema na ordem abaixo.
 
 #### 1. Deixar o Monitor abas desligado
 
@@ -75,7 +75,7 @@ Recomenda-se deixar o **fator de espera em 1.0** para reduzir bloqueios durante 
 
 Confira as configurações, preencha as planilhas e clique em **Iniciar extração**. Acompanhe o painel **Logs** e os PDFs gerados nas pastas dos workers.
 
-<img src="docs/imagens/07-iniciar-extracao.png" width="520" alt="Botão para iniciar a extração">
+<img src="docs/imagens/iniciar_extrçcao.png" width="520" alt="Botão para iniciar a extração">
 O EXE é portátil, mas precisa de uma sessão Windows interativa. Não funciona em serviço, sessão bloqueada ou ambiente headless.
 
 ## Licença e limite de quatro aberturas
