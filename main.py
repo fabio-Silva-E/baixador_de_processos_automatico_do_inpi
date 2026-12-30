@@ -1,6 +1,28 @@
 import sys
 import socket
 import multiprocessing
+import runpy
+import os
+from pathlib import Path
+from utils.app_storage import CONFIG_LOG_DIR
+
+
+if "--renomear-pdfs" in sys.argv:
+    if "--workspace" in sys.argv:
+        workspace_index = sys.argv.index("--workspace")
+        if workspace_index + 1 < len(sys.argv):
+            os.environ["INPI_PROCESS_WORKSPACE"] = sys.argv[workspace_index + 1]
+    if getattr(sys, "frozen", False):
+        script = Path(sys._MEIPASS) / "utils" / "renomear_pdfs.py"
+    else:
+        script = Path(__file__).resolve().parent / "utils" / "renomear_pdfs.py"
+    runpy.run_path(str(script), run_name="__main__")
+    raise SystemExit(0)
+
+if "--monitor-datas" in sys.argv:
+    from utils.monitorar_datas import main as monitor_dates
+    monitor_dates()
+    raise SystemExit(0)
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
@@ -35,7 +57,7 @@ process = psutil.Process(os.getpid())
 crash_logger = logging.getLogger("CRASH")
 crash_logger.setLevel(logging.DEBUG)
 _crash_handler = RotatingFileHandler(
-    "crash.log", maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8"
+    CONFIG_LOG_DIR / "crash.log", maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8"
 )
 _crash_handler.setFormatter(
     logging.Formatter("%(asctime)s | %(levelname)s | %(threadName)s | %(message)s")

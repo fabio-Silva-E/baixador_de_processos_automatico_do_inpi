@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PyQt5.QtCore import QTimer, QDateTime
 
-from config.paths import DOWNLOAD_DIR, BASE_DIR
+
 
 
 def _rename_pdf_for_process(self, worker_id, pdf_path):

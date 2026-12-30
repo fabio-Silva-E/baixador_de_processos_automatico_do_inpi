@@ -1,4 +1,5 @@
 from pathlib import Path
+import csv
 
 from selenium.common import (
     NoSuchElementException,
@@ -12,7 +13,6 @@ from PyQt5.QtCore import QTimer
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.wait import WebDriverWait
 from openpyxl import Workbook, load_workbook
-from config.paths import EXCEL_PROCESSES_PATH
 from config.settings import (
     WAIT_MEDIUM,
     TARGET_URL,
@@ -217,80 +217,186 @@ def _register_completed_process(self, number):
     self.completed_processes.add(number)
 
 
-def update_process_list(self):
-    self.process_list.clear()
-    self.processes = []
+def update_process_list(self, file_path=None):
+    if not file_path:
+        file_path = getattr(self, "current_process_file", None)
+    if not file_path:
+        return
     try:
-        if not EXCEL_PROCESSES_PATH.exists():
-            raise FileNotFoundError(f"File not found: {EXCEL_PROCESSES_PATH}")
-        wb = load_workbook(EXCEL_PROCESSES_PATH, data_only=True)
-        ws = wb.active
-        header = ws["A1"].value
-        if header != "Numero_Processo":
-            raise ValueError("Column A must be named 'Numero_Processo'")
+        file_path = Path(file_path)
+        if not file_path.exists():
+            raise FileNotFoundError(f"File not found: {file_path}")
+        if file_path.suffix.casefold() == ".csv":
+            with file_path.open("r", encoding="utf-8-sig", newline="") as csv_file:
+                sample = csv_file.read(4096)
+                csv_file.seek(0)
+                try:
+                    dialect = csv.Sniffer().sniff(sample, delimiters=";,\t,")
+                except csv.Error:
+                    dialect = csv.excel
+                rows = list(csv.reader(csv_file, dialect))
+            header = str(rows[0][0] if rows and rows[0] else "").strip().casefold()
+            first_row = 1 if header in {"numero_processo", "processo"} else 0
+            values = (row[0] if row else None for row in rows[first_row:])
+        else:
+            wb = load_workbook(file_path, data_only=True, read_only=True)
+            ws = wb.active
+            header = ws["A1"].value
+            first_row = 2 if str(header or "").strip().casefold() in {"numero_processo", "processo"} else 1
+            values = (row[0] for row in ws.iter_rows(min_row=first_row, max_col=1, values_only=True))
         seen = set()
-        for row in ws.iter_rows(min_row=2, max_col=1, values_only=True):
-            if not row or not row[0]:
+        processes = []
+        for value in values:
+            if value is None or not str(value).strip():
                 continue
-            number = str(row[0]).strip()
+            number = str(value).strip()
             if number in seen or number in self.completed_processes:
                 continue
             seen.add(number)
-            self.processes.append(number)
-            self.process_list.addItem(number)
+            processes.append(number)
+        if file_path.suffix.casefold() != ".csv":
+            wb.close()
+
+        self.process_list.clear()
+        self.processes = processes
+        self.process_list.addItems(processes)
+        self.current_process_file = file_path
+        label = getattr(self, "label_process_file", None)
+        if label:
+            label.setText(f"Lista: {file_path.name} ({len(processes)} processos)")
         self.total_processes = len(self.processes)
         self._update_ui_counter()
-        self.log(f"📄 {len(self.processes)} processes loaded from Excel.")
+        self.log(f"📄 {len(self.processes)} processes loaded from {file_path}.")
     except Exception as e:
-        self.ui_error("Excel Error", f"Failed to load processes from Excel")
-        self.log_new(f"Failed to load processes from Excel")
+        self.ui_error("Erro na planilha", f"Não foi possível carregar a lista de processos:\n{e}")
+        self.log_new(f"Falha ao carregar a lista de processos: {e}")
 
 
-#def possui_servico_389_ou_394(self, driver) -> bool:
-#    """
-#    Retorna True apenas se existir serviço 389 ou 394
-#    e NÃO existir nenhum dos serviços bloqueadores.
-#    """
-#
-#    # Serviços que impedem o retorno True
-#    servicos_bloqueadores = [
-#        "161",
-#        "304",
-#        "414",
-#        "530",
-#        "301",
-#        "303",
-#        "305",
-#        "401",
-#        "507",
-#    ]
-#
-#    try:
-#        # Verifica se existe algum serviço bloqueador
-#        xpath_bloqueadores = (
-#            "//a[normalize-space()="
-#            + " or normalize-space()=".join(f"'{s}'" for s in servicos_bloqueadores)
-#            + "]"
-#        )
-#
-#        driver.find_element(By.XPATH, xpath_bloqueadores)
-#        self.log("🚫 Serviço bloqueador encontrado")
-#        return False
-#
-#    except NoSuchElementException:
-#        pass
-#
-#    try:
-#        # Verifica se existe 389 ou 394
-#        driver.find_element(
-#            By.XPATH, "//a[normalize-space()='389' or normalize-space()='394']"
-#        )
-#        self.log("📄 Serviço 389 ou 394 detectado")
-#        return True
-#
-#    except NoSuchElementException:
-#        self.log_new("📄 Serviço 389/394 NÃO encontrado")
-#        return False
+def remove_processes_from_file(file_path, process_numbers):
+    """Remove da lista os processos identificados nos PDFs renomeados."""
+    file_path = Path(file_path)
+    numbers = {str(number).strip() for number in process_numbers if str(number).strip()}
+    if not numbers:
+        return 0
+
+    if file_path.suffix.casefold() == ".csv":
+        with file_path.open("r", encoding="utf-8-sig", newline="") as source:
+            sample = source.read(4096)
+            source.seek(0)
+            try:
+                dialect = csv.Sniffer().sniff(sample, delimiters=";,\t,")
+            except csv.Error:
+                dialect = csv.excel
+            rows = list(csv.reader(source, dialect))
+
+        header = str(rows[0][0] if rows and rows[0] else "").strip().casefold()
+        first_data_row = 1 if header in {"numero_processo", "processo"} else 0
+        kept_rows = rows[:first_data_row]
+        removed = 0
+        for row in rows[first_data_row:]:
+            value = row[0].strip() if row else ""
+            if value in numbers:
+                removed += 1
+            else:
+                kept_rows.append(row)
+
+        with file_path.open("w", encoding="utf-8-sig", newline="") as destination:
+            csv.writer(destination, dialect).writerows(kept_rows)
+        return removed
+
+    keep_vba = file_path.suffix.casefold() == ".xlsm"
+    wb = load_workbook(file_path, keep_vba=keep_vba)
+    try:
+        ws = wb.active
+        header = str(ws.cell(1, 1).value or "").strip().casefold()
+        first_data_row = 2 if header in {"numero_processo", "processo"} else 1
+        rows_to_remove = []
+        for row in range(first_data_row, ws.max_row + 1):
+            value = ws.cell(row, 1).value
+            if value is None:
+                continue
+            number = str(int(value)) if isinstance(value, float) and value.is_integer() else str(value).strip()
+            if number in numbers:
+                rows_to_remove.append(row)
+        for row in reversed(rows_to_remove):
+            ws.delete_rows(row, 1)
+        if rows_to_remove:
+            wb.save(file_path)
+        return len(rows_to_remove)
+    finally:
+        wb.close()
+
+def possui_servico_332(self, driver) -> bool:
+    servicos_bloqueadores = [
+        "339"
+    ]
+    try:
+        xpath_bloqueadores = (
+                "//a[normalize-space()="
+                + " or normalize-space()=".join(f"'{s}'" for s in servicos_bloqueadores)
+                + "]"
+        )
+
+        driver.find_element(By.XPATH, xpath_bloqueadores)
+        self.log("🚫 Serviço bloqueador encontrado")
+        return False
+
+    except NoSuchElementException:
+        pass
+
+    try:
+        # Verifica se existe 332
+        driver.find_element(
+            By.XPATH, "//a[normalize-space()='332']"
+        )
+        self.log("📄 Serviço 332 detectado")
+        return True
+
+    except NoSuchElementException:
+        self.log_new("📄 Serviço 332 NÃO encontrado")
+        return False
+
+def possui_servico_389_ou_394_logos(self, driver) -> bool:
+
+    # Serviços que impedem o retorno True
+    servicos_bloqueadores = [
+        "161",
+        "304",
+        "414",
+        "530",
+        "301",
+        "303",
+        "305",
+        "401",
+        "507",
+    ]
+
+    try:
+        # Verifica se existe algum serviço bloqueador
+        xpath_bloqueadores = (
+            "//a[normalize-space()="
+            + " or normalize-space()=".join(f"'{s}'" for s in servicos_bloqueadores)
+            + "]"
+        )
+
+        driver.find_element(By.XPATH, xpath_bloqueadores)
+        self.log("🚫 Serviço bloqueador encontrado")
+        return False
+
+    except NoSuchElementException:
+        pass
+
+    try:
+        # Verifica se existe 389 ou 394
+        driver.find_element(
+            By.XPATH, "//a[normalize-space()='389' or normalize-space()='394']"
+        )
+        self.log("📄 Serviço 389 ou 394 detectado")
+        return True
+
+    except NoSuchElementException:
+        self.log_new("📄 Serviço 389/394 NÃO encontrado")
+        return False
 
 
 def possui_servico_389_ou_394(self, driver) -> bool:
@@ -423,7 +529,20 @@ def open_process_details(self, driver, worker_id):
         pause(2)
         pause(DELAY_SCREEN)
 
-        if not self.possui_servico_389_ou_394(driver):
+        mode = getattr(self, "_service_filter_mode", "padrao")
+
+        service_checks = {
+            "padrao": self.possui_servico_389_ou_394,
+            "logos": self.possui_servico_389_ou_394_logos,
+            "332": self.possui_servico_332,
+        }
+
+        service_check = service_checks.get(
+            mode,
+            self.possui_servico_389_ou_394,
+        )
+
+        if not service_check(driver):
             self.log(f"⏭️ Worker {worker_id} without service")
 
             self._register_completed_process(number)

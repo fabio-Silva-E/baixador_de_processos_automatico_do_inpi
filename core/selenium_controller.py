@@ -2,6 +2,7 @@ import os
 import time
 import threading
 import json
+from contextlib import contextmanager
 import websocket
 import requests as http_requests
 from pathlib import Path
@@ -206,7 +207,9 @@ class SeleniumController:
 
         profile_path = Path(PROFILE_PATH) / browser / f"profile_{worker_id}"
         profile_path.mkdir(parents=True, exist_ok=True)
-        download_dir = Path(DOWNLOAD_DIR) / f"worker_{worker_id}"
+        download_dir = Path(
+            getattr(self, "download_dir", Path(DOWNLOAD_DIR) / f"worker_{worker_id}")
+        )
         download_dir.mkdir(parents=True, exist_ok=True)
         self.profile_path = profile_path
 
@@ -358,10 +361,16 @@ class SeleniumController:
         options.add_argument("--remote-allow-origins=*")
         options.add_argument("--disable-session-crashed-bubble")
 
-    def clear_download_history(self):
+    @contextmanager
+    def _temporary_tab(self, tag):
+        """Abre uma aba temporária e, ao sair, fecha-a e volta para a aba original.
 
+        Entrega False se a aba não abrir. Erros são impressos com o prefixo `tag`
+        e não são propagados.
+        """
         current_tab = None
         new_tab = None
+        yielded = False
         try:
             self.block_tab_closing = True
             current_tab = self.driver.current_window_handle
@@ -371,18 +380,46 @@ class SeleniumController:
 
             deadline = time.time() + 3
             while time.time() < deadline:
-                tabs_now = set(self.driver.window_handles)
-                new_tabs = tabs_now - tabs_before
+                new_tabs = set(self.driver.window_handles) - tabs_before
                 if new_tabs:
                     new_tab = new_tabs.pop()
                     break
                 time.sleep(0.1)
 
-            if not new_tab:
-                print("[clear_downloads] new tab did not appear")
+            if new_tab:
+                self.driver.switch_to.window(new_tab)
+            else:
+                print(f"[{tag}] new tab did not appear")
+
+            yielded = True
+            yield new_tab is not None
+
+        except Exception as e:
+            print(f"[{tag}] error: {e}")
+            if not yielded:
+                yield False
+
+        finally:
+            self.block_tab_closing = False
+            try:
+                handles = self.driver.window_handles
+                if new_tab and new_tab in handles:
+                    self.driver.switch_to.window(new_tab)
+                    self.driver.close()
+                handles = self.driver.window_handles
+                if current_tab and current_tab in handles:
+                    self.driver.switch_to.window(current_tab)
+                elif handles:
+                    self.driver.switch_to.window(handles[0])
+            except Exception as fe:
+                print(f"[{tag}] finally error: {fe}")
+
+    def clear_download_history(self):
+
+        with self._temporary_tab("clear_downloads") as opened:
+            if not opened:
                 return
 
-            self.driver.switch_to.window(new_tab)
             self.driver.get("chrome://downloads/")
             time.sleep(1.0)
 
@@ -452,49 +489,12 @@ class SeleniumController:
             print(f"[clear_downloads] {result} / {result2}")
             time.sleep(0.3)
 
-        except Exception as e:
-            print(f"[clear_downloads] error: {e}")
-
-        finally:
-            self.block_tab_closing = False
-            try:
-                handles = self.driver.window_handles
-                if new_tab and new_tab in handles:
-                    self.driver.switch_to.window(new_tab)
-                    self.driver.close()
-                handles = self.driver.window_handles
-                if current_tab and current_tab in handles:
-                    self.driver.switch_to.window(current_tab)
-                elif handles:
-                    self.driver.switch_to.window(handles[0])
-            except Exception as fe:
-                print(f"[clear_downloads] finally error: {fe}")
-
     def clear_browsing_history(self):
 
-        current_tab = None
-        new_tab = None
-        try:
-            self.block_tab_closing = True
-            current_tab = self.driver.current_window_handle
-            tabs_before = set(self.driver.window_handles)
-
-            self.driver.execute_script("window.open('');")
-
-            deadline = time.time() + 3
-            while time.time() < deadline:
-                tabs_now = set(self.driver.window_handles)
-                new_tabs = tabs_now - tabs_before
-                if new_tabs:
-                    new_tab = new_tabs.pop()
-                    break
-                time.sleep(0.1)
-
-            if not new_tab:
-                print("[clear_history] new tab did not appear")
+        with self._temporary_tab("clear_history") as opened:
+            if not opened:
                 return
 
-            self.driver.switch_to.window(new_tab)
             self.driver.get("chrome://settings/clearBrowserData")
             time.sleep(1.2)
 
@@ -553,24 +553,6 @@ class SeleniumController:
 
             print(f"[clear_history] {result1} / {result2}")
             time.sleep(1.5)
-
-        except Exception as e:
-            print(f"[clear_history] error: {e}")
-
-        finally:
-            self.block_tab_closing = False
-            try:
-                handles = self.driver.window_handles
-                if new_tab and new_tab in handles:
-                    self.driver.switch_to.window(new_tab)
-                    self.driver.close()
-                handles = self.driver.window_handles
-                if current_tab and current_tab in handles:
-                    self.driver.switch_to.window(current_tab)
-                elif handles:
-                    self.driver.switch_to.window(handles[0])
-            except Exception as fe:
-                print(f"[clear_history] finally error: {fe}")
 
     def _wait_for_stable_network(self, timeout=30):
         start = time.time()
