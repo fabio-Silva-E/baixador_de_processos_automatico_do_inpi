@@ -11,6 +11,13 @@ def app_folder():
 
 BASE_DIR = app_folder()
 
+for folder_name in (
+    "arquivos_de_prorrogacao",
+    "arquivos_de_oposicao",
+    "arquivos_semanais",
+):
+    (BASE_DIR / folder_name).mkdir(parents=True, exist_ok=True)
+
 
 def resource_path(relative):
     if hasattr(sys, "_MEIPASS"):
@@ -27,10 +34,10 @@ FIREFOX_BIN_PATHS = [
 ]
 
 PROFILE_PATH = BASE_DIR / "ui" / "chrome_profile"
-
-EXCEL_PROCESSES_PATH = BASE_DIR / "processos.xlsx"
+PROFILE_PATH.mkdir(parents=True, exist_ok=True)
 
 ASSETS_DIR = BASE_DIR / "assets"
+ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 
 path = ASSETS_DIR / "solver_button.png"
 
@@ -38,10 +45,3 @@ DOWNLOAD_DIR = BASE_DIR / "pdfs"
 DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
 chrome_path = BASE_DIR / "chrome" / "chrome.exe"
 driver_path = BASE_DIR / "chromedriver" / "chromedriver.exe"
-from openpyxl import Workbook
-
-if not EXCEL_PROCESSES_PATH.exists():
-    wb = Workbook()
-    ws = wb.active
-    ws["A1"] = "Numero_Processo"
-    wb.save(EXCEL_PROCESSES_PATH)

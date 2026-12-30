@@ -15,7 +15,7 @@ __pycache__/
 /build/
 *.spec
 
-
+pdfs/
 build/
 dist/
 *.exe
@@ -26,7 +26,7 @@ logs/*.log
 
 # Arquivos CSV de trabalho
 *.csv
-utils/gerar_licenca.py
+gerar_licenca.py
 utils/separa_xls.py
 utils/teste.py
 utils/limpar_pastas_gui.py

@@ -149,6 +149,8 @@ O Firefox não é usado pelo fluxo atual. O driver é resolvido pelo `undetected
 
 O PyAutoGUI movimenta o mouse real e reconhece imagens na tela. Não use o computador para outras tarefas durante a extração. Resolução, escala de DPI, zoom e janelas sobrepostas podem afetar o reconhecimento.
 
+O reconhecimento de imagem com o parâmetro `confidence` depende do `opencv-python`, incluído em `requirements.txt`.
+
 ## Instalação a partir do código-fonte
 
 Recomendado: Python 3.12 de 64 bits.
@@ -181,7 +183,7 @@ A opção `-p no:cacheprovider` evita problemas com o `.pytest_cache` existente 
 ### Gerar o EXE
 
 ```powershell
-.\.venv\Scripts\python.exe -m PyInstaller --clean --noconfirm --onefile --windowed --collect-all selenium --collect-all undetected_chromedriver --collect-all a_selenium2df --collect-all PrettyColorPrinter --name inpi main.py
+.\.venv\Scripts\python.exe -m PyInstaller --clean --noconfirm --onefile --windowed --collect-all selenium --collect-all undetected_chromedriver --collect-all a_selenium2df --collect-all PrettyColorPrinter --collect-all fitz --hidden-import tkinter --hidden-import tkinter.filedialog --hidden-import tkinter.messagebox --hidden-import tkinter.ttk --add-data "utils/renomear_pdfs.py;.\utils" --name inpi main.py
 ```
 
 O resultado padrão é `dist/inpi.exe`. Para distribuir, copie esse EXE e a pasta `assets` para a mesma pasta. Inclua também as planilhas necessárias. O README do projeto fica fora do ZIP enquanto estiver em revisão.
@@ -192,10 +194,13 @@ Os arquivos `*.exe`, `build/`, `dist/` e `*.csv` estão ignorados pelo Git. Os C
 
 Feche o aplicativo antes de editar as planilhas. A lista de processos e as credenciais são carregadas na inicialização.
 
-### `processos.xlsx`
+### Lista de processos
 
 - Use a planilha ativa do arquivo.
-- A célula `A1` deve conter exatamente `Numero_Processo`.
+- Selecione a lista pelo botão **Selecionar lista de processos** ou selecione a pasta que contém a lista e os PDFs.
+- São aceitos `.xlsx`, `.xlsm` e `.csv`.
+- Não é necessário criar `processos.xlsx` ao iniciar o aplicativo.
+- Para Excel, use a planilha ativa e coloque `Numero_Processo` na célula `A1`.
 - Informe os processos em `A2`, `A3`, etc.
 - Valores vazios são ignorados.
 - Duplicatas após remover espaços das extremidades são ignoradas.
@@ -212,7 +217,7 @@ Exemplo:
 
 Os números acima são apenas exemplos visuais. Use processos reais autorizados nos testes.
 
-Se `processos.xlsx` não existir, o aplicativo o cria automaticamente com o cabeçalho.
+Ao selecionar um arquivo que ainda esteja fora de uma pasta de trabalho, o aplicativo cria uma pasta com o nome-base da lista e a move para lá. Os PDFs e `processos_concluidos.txt` ficam nessa pasta de trabalho.
 
 ### `credenciais.xlsx`
 
@@ -235,18 +240,15 @@ A ordem das linhas importa: a interface guarda índices, não nomes. Reordenar a
 
 ## Uso passo a passo
 
-1. Preencha `processos.xlsx` e `credenciais.xlsx`.
-2. Abra `inpi.exe`.
-3. Em **Navegador**, escolha Edge, Chrome ou Brave.
-4. Em **Quantidade de Workers**, escolha de 1 a 4.
-5. Selecione o usuário de cada worker ativo. O quarto login aparece apenas com quatro workers.
-6. Ajuste o timeout de CAPTCHA e o intervalo de reload conforme a velocidade da conexão.
-7. Se necessário, ajuste o fator de espera.
-8. Clique em **Abrir site INPI**.
-9. Aguarde a abertura dos navegadores. O login no INPI ocorre sob demanda, no primeiro processo de cada worker.
-10. Clique em **Iniciar extração**.
-11. Acompanhe o painel **Logs** e a coluna **Processos**.
-12. Ao terminar, feche a janela principal para encerrar o aplicativo e os navegadores.
+1. Coloque a lista de processos em uma das pastas de categoria ou escolha a lista/pasta pela interface.
+2. Preencha `credenciais/credenciais.xlsx`.
+3. Abra `inpi.exe`.
+4. Em **Navegador**, escolha Edge, Chrome ou Brave.
+5. Em **Quantidade de Workers**, escolha de 1 a 4.
+6. Selecione o usuário de cada worker ativo. O quarto login aparece apenas com quatro workers.
+7. Ajuste os tempos e o fator de espera conforme necessário.
+8. Clique em **Abrir site INPI** e depois em **Iniciar extração**.
+9. Acompanhe o painel **Logs** e a coluna **Processos**.
 
 A troca de navegador vale para novas aberturas. Feche e abra novamente os navegadores após alterar essa opção.
 
@@ -291,6 +293,15 @@ Também é possível definir `INPI_FATOR_ESPERA` e as variáveis `INPI_DELAY_*` 
 - Fecha abas extras, preservando temporariamente a popup de liberação de petições.
 - Pode ser desligado pelo botão **Monitor abas**.
 
+### Monitor de datas de pesquisa
+
+- O botão **Intervalo de alerta: configurar** define o intervalo em dias ou minutos.
+- **Ativar monitor de datas** inicia `monitorar_datas.py` como processo separado.
+- O monitor verifica `data/data.txt` uma vez por minuto e mostra um alerta do Windows quando uma data vence.
+- O mesmo vencimento não é avisado repetidamente. Os avisos exibidos ficam registrados em `data/alertas_enviados.json`.
+- O monitor continua ativo após fechar a janela principal. Para encerrá-lo, finalize o processo do aplicativo no Gerenciador de Tarefas.
+- O registro de datas ocorre apenas para listas selecionadas dentro de `arquivos_de_oposicao/`.
+
 ### Reset de perfis
 
 - O reset manual limpa os perfis existentes em `ui/chrome_profile`.
@@ -318,13 +329,25 @@ O programa aceita automaticamente o termo apresentado na popup de petições. Ut
 
 ## Saída e arquivos gerados
 
+### Categorias de listas
+
+As pastas abaixo são criadas automaticamente junto ao aplicativo. A categoria é detectada pelo local da lista ou pasta selecionada:
+
+| Pasta | Filtro aplicado | Botão de registro | Nome da pasta arquivada |
+|---|---|---|---|
+| `arquivos_semanais/` | Padrão, serviços 389/394 | **Registrar pesquisa** | `pdfs_RPI_<número>_petições` |
+| `arquivos_de_prorrogacao/` | LOGOS, serviços 389/394 com bloqueadores | **Registrar pesquisa** | `pdfs_RPI_<número>_prorrogacao` |
+| `arquivos_de_oposicao/` | Serviço 332 | **Registrar data da pesquisa** | Arquivo de PDFs com data e sufixo `oposicoes` |
+
+Os dois primeiros botões arquivam a pasta `pdfs` sem registrar uma data. Em oposição, o botão registra a data em `data/data.txt` e arquiva os PDFs.
+
 ### PDFs
 
 ```text
-pdfs/worker_1/<numero>.pdf
-pdfs/worker_2/<numero>.pdf
-pdfs/worker_3/<numero>.pdf
-pdfs/worker_4/<numero>.pdf
+<pasta_de_trabalho>/pdfs/worker_1/<numero>.pdf
+<pasta_de_trabalho>/pdfs/worker_2/<numero>.pdf
+<pasta_de_trabalho>/pdfs/worker_3/<numero>.pdf
+<pasta_de_trabalho>/pdfs/worker_4/<numero>.pdf
 ```
 
 O nome mantém somente caracteres alfanuméricos. Se o arquivo já existir, é acrescentado um sufixo de data e hora.
@@ -347,16 +370,20 @@ Portanto, **concluído não significa necessariamente PDF baixado**. Confira a p
 
 | Arquivo ou pasta | Finalidade |
 |------------------|------------|
-| `config_ui.txt` | Usuários selecionados, timeout, reload, navegador, workers e fator de espera. Salvo ao fechar. |
-| `window_pos.txt` | Última posição da janela. |
+| `configuracoes/config_ui.txt` | Usuários selecionados, timeout, reload, navegador, workers e fator de espera. Salvo ao fechar. |
+| `configuracoes/window_pos.txt` | Última posição da janela. |
+| `configuracoes/lista_processos_selecionada.txt` | Caminho da lista selecionada. |
+| `credenciais/credenciais.xlsx` | Credenciais usadas pelos workers. |
+| `config_logs/` | Logs e configurações auxiliares, incluindo intervalo do monitor. |
+| `data/data.txt` | Datas registradas para listas de oposição. |
+| `data/alertas_enviados.json` | Controle de alertas já mostrados pelo monitor. |
 | `processos_concluidos.txt` | Histórico local de processos encerrados. |
-| `pdfs/` | PDFs baixados por worker. |
+| `<pasta_de_trabalho>/pdfs/` | PDFs baixados por worker. |
 | `ui/chrome_profile/` | Perfis dos navegadores. |
 | `ui/firefox_profile/` | Pasta criada pelo código, embora o Firefox não seja usado. |
-| `crash.log` | Erros do aplicativo e do Qt, com rotação de 5 MB e até 3 backups. |
-| `faulthandler.log` | Dump de falhas nativas; é substituído a cada abertura. |
-| `fatal_dump.log` | Falhas nativas acumuladas. |
-| `logs/app.log` | Pode existir por execuções antigas; o código atual não grava nele. |
+| `config_logs/crash.log` | Erros do aplicativo e do Qt, com rotação de 5 MB e até 3 backups. |
+| `config_logs/faulthandler.log` | Dump de falhas nativas. |
+| `config_logs/fatal_dump.log` | Falhas nativas acumuladas. |
 
 Alguns arquivos de estado e log usam o diretório de trabalho atual, não necessariamente a pasta do EXE. Sempre inicie o programa pela pasta do release para manter os arquivos organizados.
 

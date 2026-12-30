@@ -7,7 +7,6 @@ import requests
 import threading
 
 from config.settings import (
-    WAIT_MEDIUM,
     WAIT_SHORT,
     WAIT_LONG,
     DELAY_CAPTCHA,
@@ -232,6 +231,36 @@ def click_try_again(self, confidence=0.8):
         return False
 
 
+def _read_token(driver):
+    """Devolve o token do reCAPTCHA presente na página, ou None."""
+    try:
+        value = driver.find_element(By.ID, "recaptcha-token").get_attribute("value")
+        if value and len(value) > 10:
+            return value
+    except NoSuchElementException:
+        pass
+    try:
+        value = driver.find_element(
+            By.CSS_SELECTOR, "textarea.g-recaptcha-response"
+        ).get_attribute("value")
+        if value and len(value) > 10:
+            return value
+    except Exception:
+        pass
+    return None
+
+
+def _relogin(self, driver, tag):
+    """Refaz o login após sessão expirada. Devolve True se conseguiu."""
+    try:
+        self.ensure_login(driver)
+        self.log(f"{tag} ✅ logged in again")
+        return True
+    except Exception as e:
+        self.log(f"{tag} ❌ login retry failed: {e}")
+        return False
+
+
 def handle_captcha_modal(self, driver, worker_id):
 
     if self.captcha_state.get(worker_id, False):
@@ -323,26 +352,9 @@ def handle_captcha_modal(self, driver, worker_id):
 
         while time.time() - start_time < timeout:
 
-            try:
-                token_input = driver.find_element(By.ID, "recaptcha-token")
-                val = token_input.get_attribute("value")
-                if val and len(val) > 10:
-                    token = val
-                    break
-            except NoSuchElementException:
-                pass
-            try:
-                gr = driver.find_element(
-                    By.CSS_SELECTOR, "textarea.g-recaptcha-response"
-                )
-                val2 = gr.get_attribute("value")
-                if val2 and len(val2) > 10:
-                    token = val2
-                    break
-            except NoSuchElementException:
-                pass
-            except Exception:
-                pass
+            token = _read_token(driver)
+            if token:
+                break
 
             if self.captcha_retry.get(worker_id):
                 self.log(f"🔄 Restarting captcha on worker {worker_id}")
@@ -352,11 +364,7 @@ def handle_captcha_modal(self, driver, worker_id):
 
             if self.is_session_expired(driver):
                 self.log(f"[W{worker_id}] ⚠️ session expired in token loop — aborting")
-                try:
-                    self.ensure_login(driver)
-                    self.log(f"[W{worker_id}] ✅ logged in again")
-                except Exception as e:
-                    self.log(f"[W{worker_id}] ❌ login retry failed:")
+                _relogin(self, driver, f"[W{worker_id}]")
                 return None
 
             if self.is_captcha_stuck(worker_id):
@@ -366,42 +374,18 @@ def handle_captcha_modal(self, driver, worker_id):
                 )
 
                 while self.is_captcha_stuck(worker_id):
-                    try:
-                        token_input = driver.find_element(By.ID, "recaptcha-token")
-                        val = token_input.get_attribute("value")
-                        if val and len(val) > 10:
-                            token = val
-                            self.log(
-                                f"[W{worker_id}] ✅ token detected before reload — exiting"
-                            )
-                            break
-                    except NoSuchElementException:
-                        pass
-                    try:
-                        gr = driver.find_element(
-                            By.CSS_SELECTOR, "textarea.g-recaptcha-response"
-                        )
-                        val2 = gr.get_attribute("value")
-                        if val2 and len(val2) > 10:
-                            token = val2
-                            self.log(
-                                f"[W{worker_id}] ✅ token detected before reload — exiting"
-                            )
-                            break
-                    except NoSuchElementException:
-                        pass
-
+                    token = _read_token(driver)
                     if token:
+                        self.log(
+                            f"[W{worker_id}] ✅ token detected before reload — exiting"
+                        )
                         break
 
                     if self.is_session_expired(driver):
                         self.log(
                             f"[W{worker_id}] ⚠️ session expired during reload — aborting"
                         )
-                        try:
-                            self.ensure_login(driver)
-                        except Exception:
-                            pass
+                        _relogin(self, driver, f"[W{worker_id}]")
                         return None
                     ok = self.click_reload_twice(driver, worker_id)
                     self.log(f"🔥 Reload clicked ok={ok} — waiting 3s...")
@@ -577,11 +561,7 @@ def clear_browser_cache(self, driver):
 def check_session_after_download(self, driver, worker_id):
     if self.is_session_expired(driver):
         self.log(f"⚠️ Worker {worker_id} — session expired after download click")
-        try:
-            self.ensure_login(driver)
-            self.log(f"✅ Worker {worker_id} — logged in again")
-        except Exception as e:
-            self.log(f"❌ Worker {worker_id} — login retry failed: {e}")
+        _relogin(self, driver, f"[W{worker_id}]")
         return False
     return True
 
@@ -632,11 +612,7 @@ def wait_for_download_button(self, driver, worker_id, timeout=60):
 
         if self.is_session_expired(driver):
             self.log(f"[W{worker_id}] ⚠️ session expired — aborting")
-            try:
-                self.ensure_login(driver)
-                self.log(f"[W{worker_id}] ✅ logged in again")
-            except Exception as e:
-                self.log(f"[W{worker_id}] ❌ login retry failed: {e}")
+            _relogin(self, driver, f"[W{worker_id}]")
             return None
 
         folder = Path(self.download_dirs[worker_id])

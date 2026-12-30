@@ -1,4 +1,4 @@
-python -m PyInstaller --clean --onefile --windowed --collect-all selenium --collect-all undetected_chromedriver --collect-all a_selenium2df --collect-all PrettyColorPrinter --name inpi_logos main.py
+python -m PyInstaller --clean --onefile --windowed --collect-all selenium --collect-all undetected_chromedriver --collect-all a_selenium2df --collect-all PrettyColorPrinter --collect-all fitz --hidden-import tkinter --hidden-import tkinter.filedialog --hidden-import tkinter.messagebox --hidden-import tkinter.ttk --add-data "utils/renomear_pdfs.py;.\utils" --name inpi main.py
 pyinstaller --onefile --windowed gerar_licenca.py
 
 
